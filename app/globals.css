@@ -1,26 +1,353 @@
-@import "tailwindcss";
+@import url('https://unpkg.com/98.css@0.1.20/dist/98.css');
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  padding: 20px;
+  font-family: 'MS Sans Serif', 'Microsoft Sans Serif', sans-serif;
+  background: #008080;
+  background-image: linear-gradient(45deg, #008080 25%, transparent 25%),
+    linear-gradient(-45deg, #008080 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #008080 75%),
+    linear-gradient(-45deg, transparent 75%, #008080 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+  min-height: 100vh;
+}
+
+.window {
+  max-width: 1400px;
+  margin: 0 auto;
+  box-shadow: 4px 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+.window-body {
+  margin: 0;
+  padding: 8px;
+}
+
+.status-bar {
+  margin: 0;
+  padding: 2px 4px;
+}
+
+.toolbar {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  padding: 4px;
+  background: #c0c0c0;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #808080;
+  border-bottom: 2px solid #808080;
+}
+
+.main-content {
+  display: grid;
+  grid-template-columns: 350px 1fr;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.panel {
+  background: #c0c0c0;
+  border-top: 2px solid #808080;
+  border-left: 2px solid #808080;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  padding: 12px;
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.field-row > * + * {
+  margin-left: 8px;
+}
+
+.field-row-stacked {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 12px;
+}
+
+.field-row-stacked > * + * {
+  margin-top: 6px;
+}
+
+label {
+  display: inline-block;
+  min-width: 80px;
+}
+
+button {
+  min-width: 100px;
+}
+
+textarea,
+input[type='text'] {
+  width: 100%;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+}
+
+.chessboard-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 10px;
+  background: #c0c0c0;
+  border-top: 2px solid #808080;
+  border-left: 2px solid #808080;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+}
+
+/* Tablero personalizado con CSS Grid */
+.custom-chessboard {
+  display: grid;
+  grid-template-columns: repeat(8, 60px);
+  grid-template-rows: repeat(8, 60px);
+  border: 2px solid #333;
+  box-shadow: 
+    inset -2px -2px 0 rgba(0, 0, 0, 0.75),
+    inset 2px 2px 0 rgba(255, 255, 255, 0.75);
+}
+
+/* Estilos de las casillas */
+.chess-square {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 45px;
+  position: relative;
+  user-select: none;
+}
+
+.chess-square.light {
+  background-color: #f0d9b5;
+}
+
+.chess-square.dark {
+  background-color: #b58863;
+}
+
+.chess-square.highlight {
+  background-color: #ffff99 !important;
+  box-shadow: inset 0 0 10px rgba(255, 255, 0, 0.8);
+}
+
+/* Estilos de las piezas */
+.chess-piece {
+  font-size: 45px;
+  line-height: 1;
+}
+
+.chess-piece.white {
+  color: #ffffff;
+  text-shadow: 
+    -1px -1px 0 #000,
+    1px -1px 0 #000,
+    -1px 1px 0 #000,
+    1px 1px 0 #000;
+}
+
+.chess-piece.black {
+  color: #000000;
+  text-shadow: 
+    -1px -1px 0 #666,
+    1px -1px 0 #666,
+    -1px 1px 0 #666,
+    1px 1px 0 #666;
+}
+
+/* Coordenadas del tablero */
+.coordinate {
+  position: absolute;
+  font-size: 10px;
+  font-family: 'MS Sans Serif', sans-serif;
+  color: #333;
+  font-weight: bold;
+}
+
+.coordinate.file {
+  bottom: 2px;
+  right: 4px;
+}
+
+.coordinate.rank {
+  top: 2px;
+  left: 4px;
+}
+
+.info-section {
+  margin-bottom: 16px;
+  padding: 12px;
+  background: #ffffff;
+  border-top: 2px solid #808080;
+  border-left: 2px solid #808080;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+}
+
+.info-section h3 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.info-line {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.info-label {
+  font-weight: bold;
+  color: #000080;
+}
+
+.button-group {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* Custom chessboard styles */
+.custom-chessboard {
+  display: grid;
+  grid-template-columns: repeat(8, 60px);
+  grid-template-rows: repeat(8, 60px);
+  border: 3px solid #000;
+  box-shadow: inset -2px -2px 4px rgba(0, 0, 0, 0.3),
+    inset 2px 2px 4px rgba(255, 255, 255, 0.5);
+}
+
+.chess-square {
+  width: 60px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+}
+
+.chess-square.light {
+  background: #f0d9b5;
+}
+
+.chess-square.dark {
+  background: #b58863;
+}
+
+.chess-square.selected {
+  background: #7fc97f !important;
+  box-shadow: inset 0 0 10px rgba(0, 100, 0, 0.5);
+}
+
+.chess-square.highlight {
+  background: #ffff99 !important;
+  box-shadow: inset 0 0 10px rgba(255, 200, 0, 0.5);
+}
+
+.chess-square:hover {
+  opacity: 0.8;
+}
+
+.coordinate {
+  position: absolute;
+  font-size: 10px;
+  font-weight: bold;
+  color: rgba(0, 0, 0, 0.4);
+}
+
+.coordinate.file {
+  bottom: 2px;
+  right: 4px;
+}
+
+.coordinate.rank {
+  top: 2px;
+  left: 4px;
+}
+
+.menu-bar {
+  display: flex;
+  gap: 0;
+  margin: -2px -2px 8px -2px;
+  padding: 2px;
+  background: #c0c0c0;
+  border-bottom: 2px solid #ffffff;
+}
+
+.menu-item {
+  padding: 4px 12px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.menu-item:hover {
+  background: #000080;
+  color: #ffffff;
+}
+
+.error-message {
+  color: #ff0000;
+  font-weight: bold;
+  margin-top: 8px;
+  padding: 8px;
+  background: #ffcccc;
+  border: 2px solid #ff0000;
+}
+
+.success-message {
+  color: #008000;
+  font-weight: bold;
+  margin-top: 8px;
+  padding: 8px;
+  background: #ccffcc;
+  border: 2px solid #008000;
+}
+
+@media (max-width: 1200px) {
+  .main-content {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Scrollbar styles */
+::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+}
+
+::-webkit-scrollbar-track {
+  background: #c0c0c0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #808080;
+  border: 2px solid #c0c0c0;
+  border-top-color: #ffffff;
+  border-left-color: #ffffff;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #606060;
 }

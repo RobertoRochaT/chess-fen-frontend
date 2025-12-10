@@ -1,65 +1,256 @@
-import Image from "next/image";
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Chess } from 'chess.js';
+import Win98Window from '@/components/Win98Window';
+import ChessBoard from '@/components/ChessBoard';
+import ImageUploadPanel from '@/components/ImageUploadPanel';
+import EngineInfoPanel from '@/components/EngineInfoPanel';
+import { initStockfish, getBestMove, type EngineResult } from '@/lib/chessEngine';
+
+// FEN inicial: posición inicial del juego
+const INITIAL_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 export default function Home() {
+  const [chess, setChess] = useState<Chess | null>(null);
+  const [fen, setFen] = useState(INITIAL_FEN);
+  const [engineResult, setEngineResult] = useState<EngineResult | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('Ready - Upload a chess board image');
+  const [error, setError] = useState('');
+  const [engineReady, setEngineReady] = useState(false);
+  const [highlightedSquares, setHighlightedSquares] = useState<string[]>([]);
+  const [piecesDetected, setPiecesDetected] = useState<number>(0);
+
+  // Inicializar chess.js y Stockfish
+  useEffect(() => {
+    const game = new Chess(INITIAL_FEN);
+    setChess(game);
+    
+    initStockfish((ready) => {
+      setEngineReady(ready);
+      if (ready) {
+        setStatusMessage('Stockfish engine ready');
+      } else {
+        setStatusMessage('Error: Stockfish engine failed to load');
+      }
+    });
+  }, []);
+
+  const handleImageAnalyzed = (receivedFen: string, pieces: number) => {
+    // Cargar directamente lo que regresa el backend sin validación
+    setFen(receivedFen);
+    setPiecesDetected(pieces);
+    setError('');
+    setStatusMessage(`Board detected! ${pieces} pieces found`);
+    setEngineResult(null);
+    setHighlightedSquares([]);
+    setIsUploading(false);
+    
+    // Intentar crear instancia de chess.js solo para movimientos manuales
+    try {
+      const newChess = new Chess(receivedFen);
+      setChess(newChess);
+    } catch {
+      // Si falla, crear una instancia vacía para que no rompa la UI
+      const fallbackChess = new Chess();
+      setChess(fallbackChess);
+    }
+  };
+
+  const handleAnalyzePosition = async () => {
+    if (!chess || !engineReady) {
+      setError('Engine not ready');
+      return;
+    }
+
+    setIsAnalyzing(true);
+    setStatusMessage('Analyzing position...');
+    setError('');
+
+    try {
+      const result = await getBestMove(fen);
+      setEngineResult(result);
+      
+      if (result.bestMove) {
+        const from = result.bestMove.substring(0, 2);
+        const to = result.bestMove.substring(2, 4);
+        setHighlightedSquares([from, to]);
+        setStatusMessage(`Best move: ${result.bestMove} (${result.evaluation})`);
+      } else {
+        setStatusMessage('No best move found');
+      }
+    } catch (e: any) {
+      setError('Failed to analyze position: ' + e.message);
+      setStatusMessage('Analysis failed');
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleApplyMove = () => {
+    if (!chess || !engineResult?.bestMove) return;
+
+    try {
+      const move = chess.move({
+        from: engineResult.bestMove.substring(0, 2),
+        to: engineResult.bestMove.substring(2, 4),
+        promotion: engineResult.bestMove.length > 4 ? engineResult.bestMove[4] : undefined,
+      });
+
+      if (move) {
+        const newFen = chess.fen();
+        setFen(newFen);
+        setEngineResult(null);
+        setHighlightedSquares([]);
+        setStatusMessage(`Move applied: ${move.san}`);
+      }
+    } catch (e: any) {
+      setError('Failed to apply move: ' + e.message);
+    }
+  };
+
+  const handlePieceDrop = (sourceSquare: string, targetSquare: string): boolean => {
+    if (!chess) return false;
+
+    try {
+      const move = chess.move({
+        from: sourceSquare,
+        to: targetSquare,
+        promotion: 'q', // Auto-promover a reina
+      });
+
+      if (move) {
+        const newFen = chess.fen();
+        setFen(newFen);
+        setStatusMessage(`Move: ${move.san}`);
+        setEngineResult(null);
+        setHighlightedSquares([]);
+        return true;
+      }
+      return false;
+    } catch (e) {
+      return false;
+    }
+  };
+
+  const handleResetBoard = () => {
+    const newChess = new Chess(INITIAL_FEN);
+    setChess(newChess);
+    setFen(INITIAL_FEN);
+    setPiecesDetected(32);
+    setEngineResult(null);
+    setError('');
+    setHighlightedSquares([]);
+    setStatusMessage('Board reset to initial position');
+  };
+
+  const handleFlipBoard = () => {
+    setStatusMessage('Board flipped (feature coming soon)');
+  };
+
+  if (!chess) {
+    return (
+      <div className="window" style={{ width: '400px', margin: '100px auto' }}>
+        <div className="title-bar">
+          <div className="title-bar-text">Loading...</div>
+        </div>
+        <div className="window-body">
+          <p>Initializing Chess FEN Analyzer...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const turn = chess.turn() === 'w' ? 'White' : 'Black';
+  const isCheck = chess.isCheck();
+  const isCheckmate = chess.isCheckmate();
+  const isStalemate = chess.isStalemate();
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+    <Win98Window title="Chess FEN Analyzer v1.0">
+      <div className="menu-bar">
+        <div className="menu-item">File</div>
+        <div className="menu-item">Options</div>
+        <div className="menu-item">Analysis</div>
+        <div className="menu-item">Help</div>
+      </div>
+
+      <div className="toolbar">
+        <button onClick={handleResetBoard} disabled={isAnalyzing}>
+          Reset Board
+        </button>
+        <button onClick={handleFlipBoard} disabled={isAnalyzing}>
+          Flip Board
+        </button>
+        <button onClick={handleAnalyzePosition} disabled={isAnalyzing || !engineReady}>
+          {isAnalyzing ? 'Analyzing...' : 'Analyze'}
+        </button>
+      </div>
+
+      <div className="main-content">
+        <div className="panel">
+          <ImageUploadPanel
+            onImageAnalyzed={handleImageAnalyzed}
+            onAnalyze={handleAnalyzePosition}
+            onApplyMove={handleApplyMove}
+            isAnalyzing={isAnalyzing}
+            isUploading={isUploading}
+            engineReady={engineReady}
+            hasBestMove={!!engineResult?.bestMove}
+          />
+
+          <div className="info-section">
+            <h3>📊 Board Information</h3>
+            <div className="info-line">
+              <span className="info-label">Pieces Detected:</span>
+              <span>{piecesDetected}</span>
+            </div>
+            <div className="info-line">
+              <span className="info-label">Current FEN:</span>
+            </div>
+            <textarea
+              value={fen}
+              readOnly
+              rows={2}
+              style={{ 
+                marginTop: '4px',
+                fontSize: '11px',
+                background: '#f0f0f0',
+                cursor: 'default'
+              }}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
+
+          <EngineInfoPanel
+            chess={chess}
+            engineResult={engineResult}
+            turn={turn}
+            isCheck={isCheck}
+            isCheckmate={isCheckmate}
+            isStalemate={isStalemate}
+          />
         </div>
-      </main>
-    </div>
+
+        <div className="panel">
+          <ChessBoard
+            fen={fen}
+            onPieceDrop={() => false}
+            highlightedSquares={highlightedSquares}
+          />
+        </div>
+      </div>
+
+      <div className="status-bar">
+        <p className="status-bar-field">{statusMessage}</p>
+        <p className="status-bar-field">
+          Engine: {engineReady ? 'Ready' : 'Loading...'}
+        </p>
+        <p className="status-bar-field">
+          Turn: {turn}
+        </p>
+      </div>
+    </Win98Window>
   );
 }
